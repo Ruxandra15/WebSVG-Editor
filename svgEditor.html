@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Editor SVG</title>
+    <link rel="stylesheet" href="svgEditor.css" />
+  </head>
+  <body>
+    <h1>Editor SVG</h1>
+
+    <div class="header">
+      <label for=" color">Culoare</label>
+      <input type="color" id="color" value="#000ff" />
+      <label for="stroke-width">Grosime linie</label>
+      <input type="number" id="stroke-width" values="2" />
+
+      <div id="rect-controls">
+        <label for="rect-width">Latime</label>
+        <input type="number" id="rect-width" value="60" />
+        <label for="rect-height">Inaltime</label>
+        <input type="number" id="rect-height" value="60" />
+        <label for="rect-x">X:</label>
+        <input type="number" id="rect-x" value="50" />
+        <label for="rect-y">Y:</label>
+        <input type="number" id="rect-y" value="50" />
+      </div>
+
+      <div id="circle-controls">
+        <label for="cx">CX</label>
+        <input type="number" id="cx" value="150" />
+        <label for="cy">CY</label>
+        <input type="number" id="cy" value="150" />
+        <label for="rx">RX</label>
+        <input type="number" id="rx" value="150" />
+        <label for="ry">RY</label>
+        <input type="number" id="ry" value="150" />
+      </div>
+
+      <div id="line-controls">
+        <label for="x1">X1</label>
+        <input type="number" id="x1" value="10" />
+        <label for="y1">Y1</label>
+        <input type="number" id="y1" value="10" />
+        <label for="x2">X2</label>
+        <input type="number" id="x2" value="100" />
+        <label for="y2">Y2</label>
+        <input type="number" id="y2" value="100" />
+      </div>
+
+      <button id="modifyBtn">Modifica</button>
+      <button id="deleteBtn">Sterge</button>
+    </div>
+
+    <br />
+
+    <button id="addRect">Adauga dreptunghi</button>
+    <button id="addEllipse">Adauga elipsa</button>
+    <button id="addLine">Adauga linie</button>
+    <button id="undoBtn">Undo</button>
+    <br />
+    <button id="drawPathBtn">Deseneaza cale</button>
+    <button id="clearPathsBtn">Sterge caile desenate</button>
+    <br />
+
+    <div id="exportContainer">
+      <select id="exportSvg">
+        <option value="png">Salvare format PNG</option>
+        <option value="svg">Salvare format SVG</option>
+      </select>
+      <button id="exportBtn">Exportă</button>
+    </div>
+
+    <div id="editorSvg"></div>
+
+    <script type="module">
+      import { SvgEditor } from "./svgEditor.js";
+      
+      const editor = new SvgEditor(document.getElementById("editorSvg"));
+     
+      document.getElementById("addRect").addEventListener("click", () => {
+        const color = document.getElementById("color").value;
+        const stroke_width = document.getElementById("stroke-width").value;
+        const width = document.getElementById("rect-width").value;
+        const height = document.getElementById("rect-height").value;
+        const x = document.getElementById("rect-x").value;
+        const y = document.getElementById("rect-y").value;
+        editor.addRect(x, y, width, height, color, stroke_width);
+      });
+      document.getElementById("addEllipse").addEventListener("click", () => {
+        const color = document.getElementById("color").value;
+        const stroke_width = document.getElementById("stroke-width").value;
+        const cx = document.getElementById("cx").value;
+        const cy = document.getElementById("cy").value;
+        const rx = document.getElementById("rx").value;
+        const ry = document.getElementById("ry").value;
+        editor.addEllipse(cx, cy, rx, ry, color, stroke_width);
+      });
+      document.getElementById("addLine").addEventListener("click", () => {
+        const color = document.getElementById("color").value;
+        const stroke_width = document.getElementById("stroke-width").value;
+        const x1 = document.getElementById("x1").value;
+        const y1 = document.getElementById("y1").value;
+        const x2 = document.getElementById("x2").value;
+        const y2 = document.getElementById("y2").value;
+        editor.addLine(x1, y1, x2, y2, stroke_width, color);
+      });
+
+      document.getElementById("modifyBtn").addEventListener("click", () => {
+        const color = document.getElementById("color").value;
+        const stroke_width = document.getElementById("stroke-width").value;
+        editor.modifyElement(color, stroke_width);
+      });
+
+      document.getElementById("deleteBtn").addEventListener("click", () => {
+        editor.deleteElement();
+      });
+
+      document.getElementById("undoBtn").addEventListener("click", () => editor.undo());
+
+      let drawingPath = false;
+      document.getElementById("drawPathBtn").addEventListener("click", () => {
+        drawingPath = true;
+      });
+
+      
+      editor.getSVG().addEventListener("click", (e) => {
+        if (!drawingPath) return;
+        if (editor.justDragged) {
+          editor.justDragged = false;
+          return;
+          
+        }
+        const rect = editor.getSVG().getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+       
+        if (!editor.hasActivePath()) {
+          editor.startPath(x, y);
+        } else {
+          editor.addPointToCurrentPath(x, y);
+        }
+      });
+      
+      editor.getSVG().addEventListener("dblclick", () => {
+        if (!drawingPath) return;
+        editor.endPathEditing();
+        drawingPath = false;
+      
+      });
+
+      document
+        .getElementById("clearPathsBtn")
+        .addEventListener("click", () => editor.clearPaths());
+       
+
+      document.getElementById("exportBtn").addEventListener("click", () => {
+        const format = document.getElementById("exportSvg").value;
+       
+        if (format === "png") {
+          editor.saveImage();
+        } else if (format === "svg") {
+          editor.saveImageSVG();
+        }
+      });
+    </script>
+  </body>
+</html>
